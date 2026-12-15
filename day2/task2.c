@@ -32,8 +32,9 @@ char int_to_rainbow(int number) {
 }
 
 void rearrange_program(char *program, int n) {
-    int  i, j, k, l;
+    int  i, j, end, k, num, l;
     int  rainbow_counts[6];
+    char current;
 
     for(i = 0; i < 6; i++) {
         rainbow_counts[i] = 0;
@@ -43,8 +44,14 @@ void rearrange_program(char *program, int n) {
         rainbow_counts[rainbow_to_int(program[j])]++;
     }
 
-    for(k = 0; k < 6; k++) {
-        
+    end = 0;
+    for(k = 0; k > -6; k--) {
+        num = (k < 0) ? k+6 : k;
+        current = int_to_rainbow(num);
+        for(l = 0; l < rainbow_counts[num]; l++) {
+            program[end + l] = current;
+        }
+        end += rainbow_counts[num];
     }
 }
 
@@ -63,6 +70,7 @@ int main(void) {
     char start;
     
     program_len = load_program(program, 1024);
+    rearrange_program(program, program_len);
     
     start         = 'r';
     full_distance = get_distance(start, program[0]);
