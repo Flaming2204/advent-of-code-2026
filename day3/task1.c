@@ -2,7 +2,7 @@
 #include <string.h>
 #include <math.h>
 
-#define BUFSIZE 1024 // NEEDS TO BE LARGER FOR ACTUAL INPUT!
+#define BUFSIZE 32768 // NEEDS TO BE LARGER FOR ACTUAL INPUT!
 
 typedef struct {
     char *buffer;
@@ -21,8 +21,6 @@ int get(Grid *grid, int x, int y) {
     len   = grid->rows * (grid->cols + 1);
     index = x + y * (grid->cols + 1);
     if(index >= len) {
-        fprintf(stderr, "Index at (%d,%d) out of range for grid with dimensions %d x %d!\n", 
-            x, y, grid->rows, grid->cols);
         return OUT_OF_RANGE;
     }
     switch(grid->buffer[index]) {
@@ -32,7 +30,12 @@ int get(Grid *grid, int x, int y) {
     }
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    if(argc < 2) {
+        printf("No input file provided.\n");
+        return -1;
+    }
+
     FILE *input;
     char buffer[BUFSIZE];
     Grid grid;
@@ -40,7 +43,7 @@ int main(void) {
     int  square_count;
     int  x0, y0, x1, y1;
 
-    input = fopen("inputtest5.txt", "r");
+    input = fopen(argv[1], "r");
     fread(buffer, 1, BUFSIZE, input);
     fclose(input);
     
@@ -59,17 +62,15 @@ int main(void) {
         for(x0 = 0; x0 < grid.cols-1; x0++) {
             for(x1 = x0+1; x1 < grid.cols; x1++) {
                 if(get(&grid, x0, y0) == TREE && get(&grid, x1, y0) == TREE) {
-                    for(y1 = y0+1; y1 < grid.cols; y1++) {
-                        if(get(&grid, x0, y1) == TREE && get(&grid, x1, y1) == TREE) {
-                            printf("x0 %d, x1 %d, y0 %d, y1 %d\n", x0,x1,y0,y1);
-                            square_count++;
-                        }
+                    y1 = y0 + (x1 - x0);
+                    if(get(&grid, x0, y1) == TREE && get(&grid, x1, y1) == TREE) {
+                        square_count++;
                     }
                 }
             }
         }
     }
-    
+        
     printf("This field contains %d squares.\n", square_count);
 
     return 0;
