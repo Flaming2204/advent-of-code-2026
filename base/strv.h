@@ -10,6 +10,9 @@ typedef struct {
 } strv;
 
 strv strv_init();
+/// @param src The string view to copy.
+/// @return Returns a copy of the provided view.
+strv strv_copy(const strv *src);
 
 void fprintsv(FILE *file, const strv *view);
 void fprintsvln(FILE *file, const strv *view);
@@ -61,6 +64,20 @@ int strv_cutr(strv *view, char end_before);
 ///         start_after was found within the view.
 int strv_cutl(strv *view, char start_after);
 
+/// Cuts off the view before index.
+/// @param view The view to cut.
+/// @param index The index to cut before.
+/// @return 1 if the view was successfully cut. 0 if index is out of
+///         range.
+int strv_icutr(strv *view, size_t index);
+
+/// Starts the view after index.
+/// @param view The view to cut.
+/// @param index The index to start after.
+/// @return 1 if the view was successfully cut. 0 if index is out of
+///         range.
+int strv_icutl(strv *view, size_t index);
+
 /// Finds the first occurence of the pattern in the provided view.
 /// @param view The string view to analyse.
 /// @param pattern The pattern to find. C style string.
@@ -74,6 +91,14 @@ size_t strv_find(const strv *view, char *pattern);
 /// @return 1 if the pattern is contained in the view. If not, returns 0.
 int strv_contains(const strv *view, char *pattern);
 
+/// Evaluates the contents of the view provided. If it is purely numerical,
+/// the contents will be returned as an integer. Leading '-' characters
+/// are allowed and lead to a negative sign.
+/// @param view The string view to analyse.
+/// @return Returns the content as a signed integer. Returns 0 if any
+///         character is not a digit or '-'. 
+int strv_toint(const strv *view);
+
 #endif //STRV_H
 
 ////////////////////////////////////////////////////////////////
@@ -85,6 +110,11 @@ strv strv_init() {
     view.ptr =  NULL;
     view.len = 0;
     return view;
+}
+
+strv strv_copy(const strv *src) {
+    if(src) return *src;
+    return strv_init();
 }
 
 void fprintsv(FILE *file, const strv *view) {
@@ -106,29 +136,44 @@ void printsvln(const strv *view) {
 
 int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize) {
     const char *buffer_end;
+    const char *first_delim;
     const char *next_delim;
+    const char *nnext_delim;
 
     buffer_end = buffer + bufsize;
-
+    
     if(view->ptr == NULL) {
         view->ptr = buffer;
-    } else {
-        view->ptr += view->len + 1;
+        first_delim = strchr(view->ptr, delimiter);
+        if(first_delim == NULL) {
+            view->len = buffer + bufsize - view->ptr;
+        } else {
+            view->len = first_delim - view->ptr;
+        }
+        return 1;
+    } 
+
+    next_delim = strchr(view->ptr, delimiter);
+    if(next_delim == NULL) {
+        view->ptr = NULL;
+        view->len = 0;
+        return 0;
     }
+
+    view->ptr = next_delim + 1;
 
     if(view->ptr < buffer || buffer_end < view->ptr) {
         view->len = 0;
         return 0;
     }
     
-    next_delim = strchr(view->ptr, delimiter);
-    if(next_delim == NULL) {
+    nnext_delim = strchr(view->ptr, delimiter);
+    if(nnext_delim == NULL) {
         view->len = buffer + bufsize - view->ptr;
-        return 1;
+    } else {
+        view->len = nnext_delim - view->ptr;
     }
-
-    view->len = next_delim - view->ptr;
-
+    
     if(buffer_end < view->ptr + view->len) {
         view->len = buffer + bufsize - view->ptr;
     }
@@ -153,11 +198,24 @@ int strv_cutl(strv *view, char start_after) {
     for(int i = 0; i < view->len-1; i++) {
         if(view->ptr[i] == start_after) {
             view->ptr += i+1;
-            view->len -= 1;
+            view->len -= i+1;
             return 1;
         }
     }
     return 0;
+}
+
+int strv_icutr(strv *view, size_t index) {
+    if(view->len < index) return 0;
+    view->len = index;
+    return 1;
+}
+
+int strv_icutl(strv *view, size_t index) {
+    if(view->len < index) return 0;
+    view->ptr += index+1;
+    view->len -= index+1;
+    return 1;
 }
 
 size_t strv_find(const strv *view, char *pattern) {
@@ -167,7 +225,9 @@ size_t strv_find(const strv *view, char *pattern) {
     if(view->len == 0) return -1;
 
     pattern_len = strlen(pattern);
-    for(size_t i = 0; i < view->len - pattern_len; i++) {
+    if(view->len < pattern_len) return -1;
+
+    for(size_t i = 0; i < view->len - pattern_len + 1; i++) {
         matched = 1;
         for(size_t j = 0; j < pattern_len && matched; j++) {
             if(view->ptr[i+j] != pattern[j])
@@ -183,6 +243,26 @@ int strv_contains(const strv *view, char *pattern) {
     found = strv_find(view, pattern);
     if(found == -1) return 0;
     return 1;
+}
+
+int strv_toint(const strv *view) {
+    int num, neg, fac; 
+    int digit;
+    
+    neg = 0;
+    if(view->ptr[0] == '-') neg = 1;
+    
+    num = 0;
+    fac = 1;
+    for(int i = view->len-1; i >= neg; i--) {
+        digit = view->ptr[i] - '0';
+        if(digit < 0 || 9 < digit) return 0;
+        num += digit * fac;
+        fac *= 10;
+    }
+
+    if(neg) num *= -1;
+    return num;
 }
 
 #endif //STRV_IMPLEMENTATION
