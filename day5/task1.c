@@ -41,7 +41,18 @@ int replace(int input, int a, int b) {
     return output;
 }
 int oct(int input, int a, int b) {
-    return input;
+    int  num, rem, output;
+    char digits[32];
+    int  num_digits = 0;
+    num = input;
+    while(num) {
+        rem = num % 8;
+        num_digits++;
+        digits[32 - num_digits] = rem + '0';
+        num /= 8;
+    }
+    if(!sscanf(digits + (32 - num_digits), "%d", &output)) return input;
+    return output;
 }
 int bksp(int input, int a, int b) {
     return input / 10;
@@ -113,6 +124,12 @@ int main(void) {
         button but = buttons[b];
         printf("Op %zu, a %d, b %d\n", but.op, but.a, but.b);
     }
-    
+
+    // NOW THREE NESTED LOOPS FOR THE THREE BUTTONS PRESSED. STORE ALL 
+    // RESULTS IN A DYNAMIC ARRAY [NEW IN BASE H?]. COMPARE EACH NEW
+    // RESULT TO ALL PREVIOUS ONES.
+
+    printf("\n");
+
     return 0;
 }
