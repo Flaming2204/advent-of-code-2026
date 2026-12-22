@@ -11,13 +11,28 @@ typedef struct {
 
 strv strv_init();
 
-void fprintsv(FILE *file, const strv *s);
-void fprintsvln(FILE *file, const strv *s);
-void printsv(const strv *s);
-void printsvln(const strv *s);
+void fprintsv(FILE *file, const strv *view);
+void fprintsvln(FILE *file, const strv *view);
+void printsv(const strv *view);
+void printsvln(const strv *view);
 
+/// Moves strv->ptr to the next occurence of the delimiting character
+/// within the buffer. If strv->ptr is NULL, it is set to the first
+/// character in the provided buffer. strv->len is then set to stop 
+/// before the new next delimiting character. If the new next delimiting 
+/// character is not found within the buffer, the last character of the 
+/// buffer is set as the last character of strv->ptr.
+/// @param delimiter Sets the character delimiting sections of the buffer.
+/// @param view The string view to advance.
+/// @param buffer The buffer to advance the view within.
+/// @param bufsize The size of the buffer to advance the view within.
+/// @return 0 
+int advance_strv(char delimiter, strv *view, const char *buffer, size_t bufsize);
 // Returns 1 if out-of-bounds strv->ptr.
-int advance_lineview(strv *s, const char *buffer, size_t bufsize);
+int advance_lineview(strv *view, const char *buffer, size_t bufsize);
+
+//
+int cut_strv(char end_before, strv *view);
 
 #endif //STRV_H
 
@@ -26,58 +41,62 @@ int advance_lineview(strv *s, const char *buffer, size_t bufsize);
 #ifdef STRV_IMPLEMENTATION
 
 strv strv_init() {
-    strv s;
-    s.ptr =  NULL;
-    s.len = 0;
-    return s;
+    strv view;
+    view.ptr =  NULL;
+    view.len = 0;
+    return view;
 }
 
-void fprintsv(FILE *file, const strv *s) {
+void fprintsv(FILE *file, const strv *view) {
     size_t i;
-    for(i = 0; i < s->len; i++) {
-        putc(*(s->ptr + i), file);
+    for(i = 0; i < view->len; i++) {
+        putc(*(view->ptr + i), file);
     }
 }
-void fprintsvln(FILE *file, const strv *s) {
-    fprintsv(file, s);
+void fprintsvln(FILE *file, const strv *view) {
+    fprintsv(file, view);
     putc('\n', file);
 }
-void printsv(const strv *s) {
-    fprintsv(stdout, s);
+void printsv(const strv *view) {
+    fprintsv(stdout, view);
 }
-void printsvln(const strv *s) {
-    fprintsvln(stdout, s);
+void printsvln(const strv *view) {
+    fprintsvln(stdout, view);
 }
 
-int advance_lineview(strv *s, const char *buffer, size_t bufsize) {
+int advance_strv(char delimiter, strv *view, const char *buffer, size_t bufsize) {
     const char *buffer_end;
-    const char *linebreak;
+    const char *next_delim;
 
     buffer_end = buffer + bufsize;
 
-    if(s->ptr == NULL) {
-        s->ptr = buffer;
+    if(view->ptr == NULL) {
+        view->ptr = buffer;
     } else {
-        s->ptr += s->len + 1;
+        view->ptr += view->len + 1;
     }
 
-    if(s->ptr < buffer || buffer_end < s->ptr) {
-        s->len = 0;
-        return 1;
-    }
-    
-    linebreak = strchr(s->ptr, '\n');
-    if(linebreak == NULL) {
-        s->len = buffer + bufsize - s->ptr;
+    if(view->ptr < buffer || buffer_end < view->ptr) {
+        view->len = 0;
         return 0;
     }
-
-    s->len = linebreak - s->ptr;
-
-    if(buffer_end < s->ptr + s->len) {
-        s->len = buffer + bufsize - s->ptr;
+    
+    next_delim = strchr(view->ptr, delimiter);
+    if(next_delim == NULL) {
+        view->len = buffer + bufsize - view->ptr;
+        return 1;
     }
-    return 0;
+
+    view->len = next_delim - view->ptr;
+
+    if(buffer_end < view->ptr + view->len) {
+        view->len = buffer + bufsize - view->ptr;
+    }
+    return 1;
+}
+
+int advance_lineview(strv *view, const char *buffer, size_t bufsize) {
+    return advance_strv('\n', view, buffer, bufsize);
 }
 
 #endif //STRV_IMPLEMENTATION

@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
         min_instr = find_min_instr(&s);
         printf(" Instructions: %d\n", min_instr);
         tot_min_instr += min_instr;
-        eof = advance_lineview(&s, buffer, buffer_len);
+        eof = !advance_lineview(&s, buffer, buffer_len);
     }
     printf(">>> In total, at least %d instructions are needed.\n", tot_min_instr);
 
