@@ -8,5 +8,15 @@ int main(void) {
     int  input_len;
     input_len = extract(input, 64, "input.txt");
 
+    strv view = strv_init();
+    while(strv_advance(&view, '[', input, input_len)) {
+        strv_cutr(&view, ']');
+        if(strv_contains(&view, "*")) {
+            strv_cutl(&view, '*');
+            printsv(&view);
+        }
+    }
+    printf("\n");
+
     return 0;
 }

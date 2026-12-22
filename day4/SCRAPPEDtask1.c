@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
 
     s = strv_init();
 
-    eof = advance_lineview(&s, buffer, buffer_len);
+    eof = strv_advanceln(&s, buffer, buffer_len);
     tot_min_instr = 0;
     while(!eof) {
         printsv(&s);
@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
         }
         printf("\tMin num of instructions is %d.\n", min_instr);
         tot_min_instr += min_instr;
-        eof = advance_lineview(&s, buffer, buffer_len);
+        eof = strv_advanceln(&s, buffer, buffer_len);
     }
     printf(">>> In total, at least %d instructions are needed.\n", tot_min_instr);
 
