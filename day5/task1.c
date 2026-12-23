@@ -3,6 +3,8 @@
 #define STRV_IMPLEMENTATION
 #include "../base/strv.h"
 
+#include "../base/array.h"
+
 enum operations {
     APPEND,
     MULTIPLY,
@@ -64,6 +66,8 @@ typedef struct {
     int b;
 } button;
 
+array_define(int, array_int);
+
 int main(void) {
     char   input[64];
     int    input_len;
@@ -80,13 +84,13 @@ int main(void) {
         strv_cutr(&view, ']');
         a = 0;
         b = 0;
-        printf("len %d: ", view.len);
-        printsv(&view);
+        // printf("len %d: ", view.len);
+        // printsv(&view);
         if(strv_contains(&view, "*")) {
             operation = multiply;
             strv_cutl(&view, '*');
             a = strv_toint(&view);  
-            printf(" *%d", a);        
+            // printf(" *%d", a);        
         } else if(strv_contains(&view, "/")) {
             operation = divide;
             strv_cutl(&view, '/');
@@ -95,7 +99,7 @@ int main(void) {
                 printf("Division by 0 not possible.\n");
                 exit(-1);
             }
-            printf(" /%d", a);        
+            // printf(" /%d", a);        
         } else if(strv_contains(&view, "->")) {
             operation = replace;
             size_t id = strv_find(&view, "->");
@@ -104,32 +108,56 @@ int main(void) {
             a = strv_toint(&view);
             strv_icutl(&copy, id+1);
             b = strv_toint(&copy);
-            printf(" %d->%d", a, b);
+            // printf(" %d->%d", a, b);
         } else if(strv_contains(&view, "oct")) {
             operation = oct;
-            printf(" oct");
+            // printf(" oct");
         } else if(strv_contains(&view, "bksp")) {
             operation = bksp;
-            printf(" bksp");
+            // printf(" bksp");
         } else {
             operation = append;
             a = strv_toint(&view);
-            printf(" %d", a);
+            // printf(" %d", a);
         }
         buttons[button_num++] = (button){operation, a, b};
-        printf("\n");
+        // printf("\n");
     }
 
     for(int b = 0; b < button_num; b++) {
         button but = buttons[b];
-        printf("Op %zu, a %d, b %d\n", but.op, but.a, but.b);
+        // printf("Op %zu, a %d, b %d\n", but.op, but.a, but.b);
     }
 
     // NOW THREE NESTED LOOPS FOR THE THREE BUTTONS PRESSED. STORE ALL 
     // RESULTS IN A DYNAMIC ARRAY [NEW IN BASE H?]. COMPARE EACH NEW
     // RESULT TO ALL PREVIOUS ONES.
 
-    printf("\n");
+    array_int results = {0};
+    for(size_t i = 0; i < button_num; i++) {
+    for(size_t j = 0; j < button_num; j++) {
+    for(size_t k = 0; k < button_num; k++) {
+        int value = 0;
+        value = buttons[i].op(value, buttons[i].a, buttons[i].b);
+        value = buttons[j].op(value, buttons[j].a, buttons[j].b);
+        value = buttons[k].op(value, buttons[k].a, buttons[k].b);
+        int matched = 0;
+        for(size_t l = 0; l < results.count; l++) {
+            if(value == results.items[l]) {
+                matched = 1;
+                break;
+            }
+        }
+        if(!matched) array_append(results, value);
+    }
+    }
+    }
+    
+    int sum = 0;
+    for(int n = 0; n < results.count; n++) {
+        sum += results.items[n];
+    }
+    printf("The sum of all possible results is %d.\n", sum);
 
     return 0;
 }
