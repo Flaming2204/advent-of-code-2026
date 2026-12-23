@@ -14,15 +14,26 @@ enum operations {
     BKSP
 };
 
+int longer4(int number) {
+    char string[16];
+    snprintf(string, 16, "%d", number);
+    if(strnlen(string, 16) > 4) return 1;
+    return 0;
+}
+
 char digit_to_char(int d) {
     return (char)(d + '0');
 }
 
 int append(int input, int a, int b) {
-    return 10 * input + a;
+    int result = 10 * input + a;
+    if(!longer4(result)) return result;
+    return input;
 }
 int multiply(int input, int a, int b) {
-    return input * a;
+    int result = input * a;
+    if(!longer4(result)) return result;
+    return input;
 }
 int divide(int input, int a, int b) {
     return input / a;
@@ -46,14 +57,17 @@ int oct(int input, int a, int b) {
     int  num, rem, output;
     char digits[32];
     int  num_digits = 0;
+
     num = input;
+    digits[31] = '\0';
     while(num) {
         rem = num % 8;
         num_digits++;
-        digits[32 - num_digits] = rem + '0';
+        digits[32 - num_digits - 1] = rem + '0';
         num /= 8;
     }
-    if(!sscanf(digits + (32 - num_digits), "%d", &output)) return input;
+    if(num_digits > 4) return input;
+    if(!sscanf(digits + (32 - num_digits - 1), "%d", &output)) return input;
     return output;
 }
 int bksp(int input, int a, int b) {
@@ -67,6 +81,39 @@ typedef struct {
 } button;
 
 array_define(int, array_int);
+
+void press_any(button *buttons, int button_num, array_int *results) {
+    int       result, new_result, matched;
+    button    but;
+    array_int new_results = {0};
+
+    for(size_t i = 0; i < results->count; i++) {
+        result = results->items[i];
+        for(size_t j = 0; j < button_num; j++) {
+            but = buttons[j];
+            new_result = but.op(result, but.a, but.b);
+            matched = 0;
+            for(size_t k = 0; k < new_results.count; k++) {
+                if(new_result == new_results.items[k]) {
+                    matched = 1;
+                    break;
+                }
+            }
+            if(!matched) array_append(new_results, new_result);
+        }
+    }
+
+    for(size_t m = 0; m < new_results.count; m++) {
+        matched = 0;
+        for(size_t n = 0; n < results->count; n++) {
+            if(new_results.items[m] == results->items[n]) {
+                matched = 1;
+                break;
+            }
+        }
+        if(!matched) array_append(*results, new_results.items[m]);
+    }
+}
 
 int main(void) {
     char   input[64];
@@ -134,25 +181,11 @@ int main(void) {
     // RESULT TO ALL PREVIOUS ONES.
 
     array_int results = {0};
-    for(size_t i = 0; i < button_num; i++) {
-    for(size_t j = 0; j < button_num; j++) {
-    for(size_t k = 0; k < button_num; k++) {
-        int value = 0;
-        value = buttons[i].op(value, buttons[i].a, buttons[i].b);
-        value = buttons[j].op(value, buttons[j].a, buttons[j].b);
-        value = buttons[k].op(value, buttons[k].a, buttons[k].b);
-        int matched = 0;
-        for(size_t l = 0; l < results.count; l++) {
-            if(value == results.items[l]) {
-                matched = 1;
-                break;
-            }
-        }
-        if(!matched) array_append(results, value);
+    array_append(results, 0);
+    for(int i = 0; i < 15; i++) {
+        press_any(buttons, button_num, &results);
     }
-    }
-    }
-    
+
     int sum = 0;
     for(int n = 0; n < results.count; n++) {
         sum += results.items[n];
