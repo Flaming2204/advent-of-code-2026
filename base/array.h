@@ -3,6 +3,10 @@
 
 #include <stdlib.h>
 
+/// Creates a new typedef for a dynamic array struct with elements of the 
+/// given type. It is defined as the provided name.
+/// @param type The type of the elements in the array.
+/// @param name The name of the array type.
 #define array_define(type, name) \
     typedef struct { \
         type   *items; \
@@ -10,6 +14,10 @@
         size_t capacity; \
     } name;
 
+/// Appends an element to a given dynamic array. Resizes the array if
+/// necessary.
+/// @param array The dynamic array to append to.
+/// @param element The element to append to the array.
 #define array_append(array, element) \
     do { \
         if(array.count >= array.capacity) { \
