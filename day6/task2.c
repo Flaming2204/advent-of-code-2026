@@ -196,7 +196,7 @@ int main(int argc, char **argv) {
 
     // Find the position of ID 2026
     size_t id1,id2,id3, idt;
-    int x1,y1,x2,y2,x3,y3, xt,yt;
+    int x1,y1,x2,y2,x3,y3, xt,yt, dx1,dy1,dx2,dy2,dx3,dy3;
     id1 = find_gridid(&grid, 1);
     x1 = id1 % cols;
     y1 = id1 / cols;
@@ -205,20 +205,32 @@ int main(int argc, char **argv) {
     y2 = id2 / cols;
     id3 = find_gridid(&grid, 3);
     x3 = id3 % cols;
-    y3 = id3 / cols;
+    x3 = id3 / cols;
+
     idt = find_gridid(&grid, 2026);
     xt = idt % cols;
     yt = idt / cols;
 
-    printf("%4d %2d %2d\n", id1, x1, y1);
-    printf("%4d %2d %2d\n", id2, x2, y2);
-    printf("%4d %2d %2d\n", id3, x3, y3);
-    printf("%4d %2d %2d\n", idt, xt, yt);
+    // flip x around centre
+    x1 = 40 - x1;
+    x2 = 40 - x2;
+    x3 = 40 - x3;
 
+    xt = 40 - xt;
 
-    // x axis is flipped
-    printf("x2-x1=%d, y2-y1=%d\n", x2-x1, y2-y1);
-    printf("xt-x1=%d");
+    dx1 = 47 - x1;
+    dy1 = 30 - y1;
+    dx2 = 29 - x2;
+    dy2 = 59 - y2;
+    dx3 = 56 - x3;
+    dy3 = 35 - y3;
+
+    printf("%2d %2d\n", dx1, dy1);
+    printf("%2d %2d\n", dx2, dy2);
+    printf("%2d %2d\n", dx3, dy3);
+
+    printf("2026 at %2d %2d\n", idt, xt, yt);
+    printf("     shifted to %2d %2d\n", xt+dx1, yt+dy1);
 
     return 0;
 }
