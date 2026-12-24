@@ -224,7 +224,7 @@ int strv_icutl(strv *view, size_t index) {
 }
 
 int strv_ccutr(strv *view, char end_before) {
-    for(int i = 0; i < view->len; i++) {
+    for(size_t i = 0; i < view->len; i++) {
         if(view->ptr[i] == end_before) {
             view->len = i;
             return 1;
@@ -234,7 +234,7 @@ int strv_ccutr(strv *view, char end_before) {
 }
 
 int strv_ccutl(strv *view, char start_after) {
-    for(int i = 0; i < view->len-1; i++) {
+    for(size_t i = 0; i < view->len-1; i++) {
         if(view->ptr[i] == start_after) {
             view->ptr += i+1;
             view->len -= i+1;
@@ -257,6 +257,7 @@ int strv_pcutl(strv *view, char *pattern) {
     size_t pattern_len;
     idx = strv_find(view, pattern);
     if(idx == -1) return 0;
+    pattern_len = strlen(pattern);
     view->ptr += idx + pattern_len;
     view->len -= idx + pattern_len;
     return 1;

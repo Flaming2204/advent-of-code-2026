@@ -27,9 +27,9 @@ int main(int argc, char **argv) {
     bufsize = extract(buffer, 24000, argv[1]);
 
     // Convert buffer into array of instructions
-    array_instr instructions;
-    strv   lnv, cpv, cp1;
-    size_t idx;
+    array_instr instructions = {0};
+    strv lnv, cpv;
+    int  idx;
     while(strv_advanceln(&lnv, buffer, bufsize)) {
         instr new_instr = {0};
         cpv = strv_copy(&lnv);
@@ -37,24 +37,41 @@ int main(int argc, char **argv) {
         strv_toc(new_instr.self, 8, &cpv);
         if((idx = strv_find(&lnv, " at ")) != -1) {
             new_instr.how = AT;
+
             cpv = strv_copy(&lnv);
             strv_icutl(&cpv, idx+3);
             strv_ccutr(&cpv, ',');
             new_instr.ia = strv_toint(&cpv);
+
             strv_advance(&cpv, ',', lnv.ptr, lnv.len);
             new_instr.ib = strv_toint(&cpv);
+
             array_append(instructions, new_instr);
-        } else if((idx = strv_find(&lnv, " from ") != -1)) {
+        } else if((idx = strv_find(&lnv, " from ")) != -1) {
             new_instr.how = FROM;
+
             cpv = strv_copy(&lnv);
-            
+            strv_pcutl(&cpv, " is ");
+            strv_ccutr(&cpv, ',');
+            new_instr.ia = strv_toint(&cpv);
+
+            strv_advance(&cpv, ',', lnv.ptr, lnv.len);
+            strv_ccutr(&cpv, ' ');
+            new_instr.ib = strv_toint(&cpv);
+            // printf("%s\n", new_instr.self);
+            cpv = strv_copy(&lnv);
+            strv_pcutl(&cpv, " from ");
+            strv_toc(new_instr.ca, 8, &cpv);
+
+            array_append(instructions, new_instr);
         }
     }
     
-    for(int i = 0; i < instructions.count; i++) {
+    for(size_t i = 0; i < instructions.count; i++) {
         printf("%s ", instructions.items[i].self);
     }
-    printf("\n%d\n", instructions.count);
+    printf("\n%ld\n", instructions.count);
 
+    free(instructions.items);
     return 0;
 }
