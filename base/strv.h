@@ -68,7 +68,7 @@ int strv_icutl(strv *view, size_t index);
 /// @param end_before Character to cut off the view before.
 /// @return 1 if the view was successfully cut. 0 if no occurence of
 ///         end_before was found within the view.
-int strv_cutr(strv *view, char end_before);
+int strv_ccutr(strv *view, char end_before);
 
 /// Starts the view after the first occurence of start_after within the
 /// view.
@@ -76,7 +76,11 @@ int strv_cutr(strv *view, char end_before);
 /// @param start_after Character to start the view after.
 /// @return 1 if the view was successfully cut. 0 if no occurence of
 ///         start_after was found within the view.
-int strv_cutl(strv *view, char start_after);
+int strv_ccutl(strv *view, char start_after);
+
+int strv_pcutr(strv *view, char *pattern);
+
+int strv_pcutl(strv *view, char *pattern);
 
 /// Finds the first occurence of the pattern in the provided view.
 /// @param view The string view to analyse.
@@ -219,7 +223,7 @@ int strv_icutl(strv *view, size_t index) {
     return 1;
 }
 
-int strv_cutr(strv *view, char end_before) {
+int strv_ccutr(strv *view, char end_before) {
     for(int i = 0; i < view->len; i++) {
         if(view->ptr[i] == end_before) {
             view->len = i;
@@ -229,7 +233,7 @@ int strv_cutr(strv *view, char end_before) {
     return 0;
 }
 
-int strv_cutl(strv *view, char start_after) {
+int strv_ccutl(strv *view, char start_after) {
     for(int i = 0; i < view->len-1; i++) {
         if(view->ptr[i] == start_after) {
             view->ptr += i+1;
@@ -240,6 +244,24 @@ int strv_cutl(strv *view, char start_after) {
     return 0;
 }
 
+int strv_pcutr(strv *view, char *pattern) {
+    int idx;
+    idx = strv_find(&view, pattern);
+    if(idx == -1) return 0;
+    view->len = idx;
+    return 1;
+}
+
+int strv_pcutl(strv *view, char *pattern) {
+    int    idx;
+    size_t pattern_len;
+    idx = strv_find(&view, pattern);
+    if(idx == -1) return 0;
+    view->ptr += idx + pattern_len;
+    view->len -= idx + pattern_len;
+    return 1;
+}
+
 int strv_find(const strv *view, char *pattern) {
     size_t pattern_len;
     int    matched;
@@ -247,7 +269,7 @@ int strv_find(const strv *view, char *pattern) {
     if(view->len == 0) return -1;
 
     pattern_len = strlen(pattern);
-    if(view->len < pattern_len) return -1;
+    if(pattern_len == 0 || view->len < pattern_len) return -1;
 
     for(size_t i = 0; i < view->len - pattern_len + 1; i++) {
         matched = 1;

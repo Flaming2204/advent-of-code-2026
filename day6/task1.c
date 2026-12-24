@@ -97,11 +97,11 @@ int main(int argc, char **argv) {
         copy = strv_copy(&line);
         num_linked = 1 + strv_count(&copy, ",");
         
-        if(!strv_cutr(&copy, '-')) break;
+        if(!strv_ccutr(&copy, '-')) break;
         ref = strv_toint(&copy);
 
         strv_advance(&copy, '-', line.ptr, line.len);
-        strv_cutr(&copy, ',');
+        strv_ccutr(&copy, ',');
         linked[0] = strv_toint(&copy);
 
         for(size_t i = 1; i < num_linked; i++) {

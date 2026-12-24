@@ -33,13 +33,13 @@ int main(int argc, char **argv) {
     while(strv_advanceln(&lnv, buffer, bufsize)) {
         instr new_instr = {0};
         cpv = strv_copy(&lnv);
-        strv_cutr(&cpv, ' ');
+        strv_ccutr(&cpv, ' ');
         strv_toc(new_instr.self, 8, &cpv);
         if((idx = strv_find(&lnv, " at ")) != -1) {
             new_instr.how = AT;
             cpv = strv_copy(&lnv);
             strv_icutl(&cpv, idx+3);
-            strv_cutr(&cpv, ',');
+            strv_ccutr(&cpv, ',');
             new_instr.ia = strv_toint(&cpv);
             strv_advance(&cpv, ',', lnv.ptr, lnv.len);
             new_instr.ib = strv_toint(&cpv);

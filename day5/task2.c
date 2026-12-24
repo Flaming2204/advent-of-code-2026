@@ -128,19 +128,19 @@ int main(void) {
     strv view = strv_init();
     while(strv_advance(&view, '[', input, input_len)) {
         if(view.len == 0) continue;
-        strv_cutr(&view, ']');
+        strv_ccutr(&view, ']');
         a = 0;
         b = 0;
         // printf("len %d: ", view.len);
         // printsv(&view);
         if(strv_contains(&view, "*")) {
             operation = multiply;
-            strv_cutl(&view, '*');
+            strv_ccutl(&view, '*');
             a = strv_toint(&view);  
             // printf(" *%d", a);        
         } else if(strv_contains(&view, "/")) {
             operation = divide;
-            strv_cutl(&view, '/');
+            strv_ccutl(&view, '/');
             a = strv_toint(&view);
             if(a == 0) {
                 printf("Division by 0 not possible.\n");
