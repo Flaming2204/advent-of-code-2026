@@ -58,19 +58,34 @@ int main(int argc, char **argv) {
             strv_advance(&cpv, ',', lnv.ptr, lnv.len);
             strv_ccutr(&cpv, ' ');
             new_instr.ib = strv_toint(&cpv);
-            // printf("%s\n", new_instr.self);
+
             cpv = strv_copy(&lnv);
             strv_pcutl(&cpv, " from ");
             strv_toc(new_instr.ca, 8, &cpv);
 
             array_append(instructions, new_instr);
+        } else if((idx = strv_find(&lnv, " between ")) != -1) {
+            new_instr.how = BETWEEN;
+
+            cpv = strv_copy(&lnv);
+            strv_pcutl(&cpv, " between ");
+            strv_ccutr(&cpv, ' ');
+            strv_toc(new_instr.ca, 8, &cpv);
+
+            cpv = strv_copy(&lnv);
+            strv_pcutl(&cpv, " and ");
+            strv_toc(new_instr.cb, 8, &cpv);
+
+            array_append(instructions, new_instr);
         }
     }
     
-    for(size_t i = 0; i < instructions.count; i++) {
-        printf("%s ", instructions.items[i].self);
+    for(size_t i = 0; i < 10; i++) {
+        instr n = instructions.items[i];
+        printf("%s\t%d %8d,%8d - %8s %8s\n", n.self, n.how, n.ia, n.ib, n.ca, n.cb);
     }
-    printf("\n%ld\n", instructions.count);
+
+    printf("A total of %ld instructions was detected.\n", instructions.count);
 
     array_free(instructions);
     return 0;
