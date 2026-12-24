@@ -99,6 +99,14 @@ int strv_contains(const strv *view, char *pattern);
 ///         character is not a digit or '-'. 
 int strv_toint(const strv *view);
 
+
+/// Counts the number of occurences of the pattern within the provided view.
+/// @param view The string view to analyse.
+/// @param pattern The pattern to check for. C style string.
+/// @return Returns the number of times pattern appears in view. Characters
+///         are never counting as part of two instances of the pattern.
+size_t strv_count(const strv *view, char *pattern);
+
 #endif //STRV_H
 
 ////////////////////////////////////////////////////////////////
@@ -135,6 +143,14 @@ void printsvln(const strv *view) {
 }
 
 int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize) {
+    if(view == NULL) {
+        fprintf(stderr, "ERROR: Provided strv is NULL\n");
+        exit(-1);
+    }    
+    if(buffer == NULL) {
+        fprintf(stderr, "ERROR: Provided buffer is NULL\n");
+        exit(-1);
+    }    
     const char *buffer_end;
     const char *first_delim;
     const char *next_delim;
@@ -264,5 +280,21 @@ int strv_toint(const strv *view) {
     if(neg) num *= -1;
     return num;
 }
+
+size_t strv_count(const strv *view, char *pattern) {
+    strv   copy;
+    size_t pattern_len, count;
+    int    index;
+    
+    copy        = strv_copy(view);
+    pattern_len = strlen(pattern);
+    count       = 0;
+    while((index = strv_find(&copy, pattern)) != -1) {
+        count++;
+        if(!strv_icutl(&copy, index + pattern_len)) break;
+    }
+    return count;
+}
+
 
 #endif //STRV_IMPLEMENTATION
