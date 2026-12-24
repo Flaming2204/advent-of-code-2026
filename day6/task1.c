@@ -6,11 +6,52 @@
 
 typedef struct {
     size_t id;
-    size_t num_neighbours;
-    size_t neighbours[4];
+    size_t num_nb;
+    size_t nb[4];
 } node;
 
 array_define(node, array_node);
+
+void insert_link(array_node *list, size_t id0, size_t id1) {
+    int    index, new_nb;
+    size_t current, other;
+    size_t linked[2] = {id0, id1};
+    node   new_node, *matched_node;
+
+    for(size_t i = 0; i < 2; i++) {
+        current = linked[i];
+        other   = linked[(i+1)%2];
+
+        index   = -1;
+        for(size_t j = 0; j < list->count; j++) {
+            if(current == list->items[j].id) {             
+                index = j;
+                break;
+            }
+        }
+        if(index == -1) {
+            new_node = (node) {
+                .id     = current,
+                .num_nb = 1,
+            };
+            new_node.nb[0] = other;
+            array_append(*list, new_node);
+            continue;
+        }
+        matched_node = &list->items[index];
+        new_nb = 1;
+        for(size_t n = 0; n < matched_node->num_nb; n++) {
+            if(other == matched_node->nb[n]) {
+                new_nb = 0;
+                break;
+            }
+        }
+        if(new_nb) {
+            matched_node->nb[matched_node->num_nb] = other;
+            matched_node->num_nb++;
+        }
+    }
+}
 
 int main(int argc, char **argv) {
     CHECK_ARGC(argc);
@@ -18,50 +59,44 @@ int main(int argc, char **argv) {
     char   buffer[24000];
     size_t bufsize;
     strv   line, copy;
-    size_t ref, num_connections, connections[4];
-    int    index;
-    node   new_node;
+    size_t ref, num_linked, linked[4];
+    int    index, new_nb;
+    node   new_node, current;
 
-    array_node grid;
+    array_node list;
 
     bufsize = extract(buffer, 24000, argv[1]);
 
+    // Create node array
     while(strv_advanceln(&line, buffer, bufsize)) {
         copy = strv_copy(&line);
-        num_connections = 1 + strv_count(&copy, ",");
+        num_linked = 1 + strv_count(&copy, ",");
         
         if(!strv_cutr(&copy, '-')) break;
         ref = strv_toint(&copy);
+
         strv_advance(&copy, '-', line.ptr, line.len);
         strv_cutr(&copy, ',');
-        connections[0] = strv_toint(&copy);
-        for(size_t i = 1; i < num_connections; i++) {
+        linked[0] = strv_toint(&copy);
+
+        for(size_t i = 1; i < num_linked; i++) {
             strv_advance(&copy, ',', line.ptr, line.len);
-            connections[i] = strv_toint(&copy);
+            linked[i] = strv_toint(&copy);
         }
-        index = -1;
-        for(size_t j = 0; j < grid.count; j++) {
-            if(ref == grid.items[j].id) {
-                index = j;
-                break;
-            }
-        }
-        if(index == -1) {
-            new_node = (node) {
-                .id             = ref,
-                .num_neighbours = num_connections,
-            };
-            memcpy(new_node.neighbours, connections, num_connections*sizeof(size_t));
-            array_append(grid, new_node);
+        
+        for(size_t j = 0; j < num_linked; j++) {
+            insert_link(&list, ref, linked[j]);
         }
     }
 
-    for(int i = 0; i < grid.count; i++) {
-        printf("%d-", grid.items[i].id);
-        for(int j = 0; j < grid.items[i].num_neighbours; j++) {
-            printf("%d,", grid.items[i].neighbours[j]);
+    for(int i = 0; i < list.count; i++) {
+        if(list.items[i].num_nb == 2) {
+            printf("%d(%d)-", list.items[i].id, list.items[i].num_nb);
+            for(int j = 0; j < list.items[i].num_nb; j++) {
+                printf("%d,", list.items[i].nb[j]);
+            }
+            printf("\n");
         }
-        printf("\n");
     }
 
     return 0;
