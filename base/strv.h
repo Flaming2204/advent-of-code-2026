@@ -48,6 +48,20 @@ int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize)
 ///         would be moved outside of the buffer.
 int strv_advanceln(strv *view, const char *buffer, size_t bufsize);
 
+/// Cuts off the view before index.
+/// @param view The view to cut.
+/// @param index The index to cut before.
+/// @return 1 if the view was successfully cut. 0 if index is out of
+///         range.
+int strv_icutr(strv *view, size_t index);
+
+/// Starts the view after index.
+/// @param view The view to cut.
+/// @param index The index to start after.
+/// @return 1 if the view was successfully cut. 0 if index is out of
+///         range.
+int strv_icutl(strv *view, size_t index);
+
 /// Cuts off the view before the first occurence of end_before within the
 /// view.
 /// @param view The view to cut.
@@ -64,32 +78,32 @@ int strv_cutr(strv *view, char end_before);
 ///         start_after was found within the view.
 int strv_cutl(strv *view, char start_after);
 
-/// Cuts off the view before index.
-/// @param view The view to cut.
-/// @param index The index to cut before.
-/// @return 1 if the view was successfully cut. 0 if index is out of
-///         range.
-int strv_icutr(strv *view, size_t index);
-
-/// Starts the view after index.
-/// @param view The view to cut.
-/// @param index The index to start after.
-/// @return 1 if the view was successfully cut. 0 if index is out of
-///         range.
-int strv_icutl(strv *view, size_t index);
-
 /// Finds the first occurence of the pattern in the provided view.
 /// @param view The string view to analyse.
 /// @param pattern The pattern to find. C style string.
 /// @return Index of the first occurence of the pattern. If the pattern
 ///         is not included in the provided view, returns -1.
-size_t strv_find(const strv *view, char *pattern);
+int strv_find(const strv *view, char *pattern);
 
 /// Checks if the pattern is included in the provided view.
 /// @param view The string view to analyse.
 /// @param pattern The pattern to check for. C style string.
 /// @return 1 if the pattern is contained in the view. If not, returns 0.
 int strv_contains(const strv *view, char *pattern);
+
+/// Counts the number of occurences of the pattern within the provided view.
+/// @param view The string view to analyse.
+/// @param pattern The pattern to check for. C style string.
+/// @return Returns the number of times pattern appears in view. Characters
+///         are never counting as part of two instances of the pattern.
+size_t strv_count(const strv *view, char *pattern);
+
+/// Writes a C style version of the view into cstr. If the view is longer
+/// than capacity, cstr is still terminated with '\0' at index capacity-1.
+/// @param cstr The pointer to write the C style string to.
+/// @param capacity The max capacity available for cstr.
+/// @param view The view to create the C style string from.
+void strv_toc(char *cstr, size_t capacity, const strv *view);
 
 /// Evaluates the contents of the view provided. If it is purely numerical,
 /// the contents will be returned as an integer. Leading '-' characters
@@ -98,14 +112,6 @@ int strv_contains(const strv *view, char *pattern);
 /// @return Returns the content as a signed integer. Returns 0 if any
 ///         character is not a digit or '-'. 
 int strv_toint(const strv *view);
-
-
-/// Counts the number of occurences of the pattern within the provided view.
-/// @param view The string view to analyse.
-/// @param pattern The pattern to check for. C style string.
-/// @return Returns the number of times pattern appears in view. Characters
-///         are never counting as part of two instances of the pattern.
-size_t strv_count(const strv *view, char *pattern);
 
 #endif //STRV_H
 
@@ -200,6 +206,19 @@ int strv_advanceln(strv *view, const char *buffer, size_t bufsize) {
     return strv_advance(view, '\n', buffer, bufsize);
 }
 
+int strv_icutr(strv *view, size_t index) {
+    if(view->len < index) return 0;
+    view->len = index;
+    return 1;
+}
+
+int strv_icutl(strv *view, size_t index) {
+    if(view->len < index) return 0;
+    view->ptr += index+1;
+    view->len -= index+1;
+    return 1;
+}
+
 int strv_cutr(strv *view, char end_before) {
     for(int i = 0; i < view->len; i++) {
         if(view->ptr[i] == end_before) {
@@ -221,20 +240,7 @@ int strv_cutl(strv *view, char start_after) {
     return 0;
 }
 
-int strv_icutr(strv *view, size_t index) {
-    if(view->len < index) return 0;
-    view->len = index;
-    return 1;
-}
-
-int strv_icutl(strv *view, size_t index) {
-    if(view->len < index) return 0;
-    view->ptr += index+1;
-    view->len -= index+1;
-    return 1;
-}
-
-size_t strv_find(const strv *view, char *pattern) {
+int strv_find(const strv *view, char *pattern) {
     size_t pattern_len;
     int    matched;
 
@@ -261,6 +267,35 @@ int strv_contains(const strv *view, char *pattern) {
     return 1;
 }
 
+size_t strv_count(const strv *view, char *pattern) {
+    strv   copy;
+    size_t pattern_len, count;
+    int    index;
+    
+    copy        = strv_copy(view);
+    pattern_len = strlen(pattern);
+    count       = 0;
+    while((index = strv_find(&copy, pattern)) != -1) {
+        count++;
+        if(!strv_icutl(&copy, index + pattern_len)) break;
+    }
+    return count;
+}
+
+void strv_toc(char *cstr, size_t capacity, const strv *view) {
+    if(view == NULL || cstr == NULL) {
+        fprintf(stderr, "ERROR: Invalid source or destination NULL.\n");
+        exit(-1);
+    }
+    if(capacity == 0) return;
+
+    size_t i;
+    for(i = 0; i < view->len && i < capacity - 1; i++) {
+        cstr[i] = view->ptr[i];
+    }
+    cstr[i] = '\0';
+}
+
 int strv_toint(const strv *view) {
     int num, neg, fac; 
     int digit;
@@ -279,21 +314,6 @@ int strv_toint(const strv *view) {
 
     if(neg) num *= -1;
     return num;
-}
-
-size_t strv_count(const strv *view, char *pattern) {
-    strv   copy;
-    size_t pattern_len, count;
-    int    index;
-    
-    copy        = strv_copy(view);
-    pattern_len = strlen(pattern);
-    count       = 0;
-    while((index = strv_find(&copy, pattern)) != -1) {
-        count++;
-        if(!strv_icutl(&copy, index + pattern_len)) break;
-    }
-    return count;
 }
 
 
