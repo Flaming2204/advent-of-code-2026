@@ -128,13 +128,13 @@ int main(int argc, char **argv) {
     array_lnodeptr grid;
     size_t rows, cols;
     lnode  *next, *nnext;
-    int    finished, next_found;
+    int    next_found;
     rows = 1;
     cols = 1;
     // Start with one corner
     for(size_t i = 0; i < llist.count; i++) {
         if(llist.items[i].num_nb == 2) {
-            array_append(grid, &llist.items[0]);
+            array_append(grid, &llist.items[i]);
             break;
         }
     }
@@ -145,22 +145,28 @@ int main(int argc, char **argv) {
         cols++;
         for(size_t i = 0; i < 3; i++) {
             nnext = next->nb[i];
+            if(nnext == NULL) continue;
             if(nnext == grid.items[grid.count-2]) continue;
             if(nnext->num_nb == 4) continue;
             next = nnext;
+            break;
         }
     }
     // Second corner
     array_append(grid, next);
     cols++;
-    printf("The array has %d cols.\n", cols);
+    printf("The array has %zu cols.\n", cols);
 
     // Expand across all rows
-    finished = 0;
-    while(!finished) {
+    while(grid.count < llist.count) {
+        next = NULL;
         for(size_t i = 0; i < grid.items[(rows-1)*cols]->num_nb; i++) {
-            next = grid.items[(rows-1)*cols]->nb[i];
-            if(next == grid.items[(rows-1)*cols+1]) continue;
+            nnext = grid.items[(rows-1)*cols]->nb[i];
+            if(nnext == grid.items[(rows-1)*cols+1]) continue;
+            if(rows > 1) {
+                if(nnext == grid.items[(rows-2)*cols]) continue;
+            }
+            next = nnext;
         }
         array_append(grid, next);
         rows++;
@@ -168,9 +174,9 @@ int main(int argc, char **argv) {
             next_found = 0;
             for(size_t i = 0; i < next->num_nb && !next_found; i++) {
                 nnext = next->nb[i];
-                if(nnext == grid.items[(rows-1)*cols+c-1]) continue;
+                if(nnext == grid.items[(rows-2)*cols+c-1]) continue;
                 for(size_t j = 0; j < nnext->num_nb; j++) {
-                    if(nnext->nb[j] == grid.items[(rows-1)*cols+c]) {
+                    if(nnext->nb[j] == grid.items[(rows-2)*cols+c]) {
                         next_found = 1;
                         break;
                     }
@@ -180,24 +186,20 @@ int main(int argc, char **argv) {
             array_append(grid, next);
         }
     }
+    printf("The array has %zu rows.\n", rows);
 
 
+    FILE *output = fopen("output.txt", "w");
     for(size_t r = 0; r < rows; r++) {
         for(size_t i = 0; i < cols; i++) {
-            printf("%d ", grid.items[i + r*cols]->id);
+            fprintf(output, "%5d\t", grid.items[i + r*cols]->id);
         }
-        printf("\n");
+        fprintf(output, "\n");
     }
+    fclose(output);
     
-    // for(int i = 0; i < list.count; i++) {
-    //     if(list.items[i].num_nb == 2) {
-    //         printf("%d(%d)-", list.items[i].id, list.items[i].num_nb);
-    //         for(int j = 0; j < list.items[i].num_nb; j++) {
-    //             printf("%d,", list.items[i].nb[j]);
-    //         }
-    //         printf("\n");
-    //     }
-    // }
+    printf("The centre of the grid has the index %d.\n",
+        grid.items[(rows/2)*cols + cols/2]->id);
 
     return 0;
 }
