@@ -72,6 +72,6 @@ int main(int argc, char **argv) {
     }
     printf("\n%ld\n", instructions.count);
 
-    free(instructions.items);
+    array_free(instructions);
     return 0;
 }

@@ -29,4 +29,9 @@
         (array).items[(array).count++] = (element); \
     } while(0)
 
+#define array_free(array) \
+    do { \
+        free(array.items); \
+    } while(0)
+
 #endif //ARRAY_H
