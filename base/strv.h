@@ -246,7 +246,7 @@ int strv_ccutl(strv *view, char start_after) {
 
 int strv_pcutr(strv *view, char *pattern) {
     int idx;
-    idx = strv_find(&view, pattern);
+    idx = strv_find(view, pattern);
     if(idx == -1) return 0;
     view->len = idx;
     return 1;
@@ -255,7 +255,7 @@ int strv_pcutr(strv *view, char *pattern) {
 int strv_pcutl(strv *view, char *pattern) {
     int    idx;
     size_t pattern_len;
-    idx = strv_find(&view, pattern);
+    idx = strv_find(view, pattern);
     if(idx == -1) return 0;
     view->ptr += idx + pattern_len;
     view->len -= idx + pattern_len;
@@ -319,15 +319,17 @@ void strv_toc(char *cstr, size_t capacity, const strv *view) {
 }
 
 int strv_toint(const strv *view) {
-    int num, neg, fac; 
+    int num, sgn, neg, fac; 
     int digit;
     
+    sgn = 0;
     neg = 0;
+    if(view->ptr[0] == '+' || view->ptr[0] == '-') sgn = 1;
     if(view->ptr[0] == '-') neg = 1;
     
     num = 0;
     fac = 1;
-    for(int i = view->len-1; i >= neg; i--) {
+    for(int i = view->len-1; i >= sgn; i--) {
         digit = view->ptr[i] - '0';
         if(digit < 0 || 9 < digit) return 0;
         num += digit * fac;
