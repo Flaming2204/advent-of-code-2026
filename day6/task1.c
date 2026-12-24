@@ -10,7 +10,15 @@ typedef struct {
     size_t nb[4];
 } node;
 
+typedef struct lnode {
+    size_t        id;
+    size_t        num_nb;
+    struct lnode* nb[4];
+} lnode;
+
 array_define(node, array_node);
+array_define(lnode, array_lnode);
+array_define(lnode*, array_lnodeptr);
 
 void insert_link(array_node *list, size_t id0, size_t id1) {
     int    index, new_nb;
@@ -53,21 +61,38 @@ void insert_link(array_node *list, size_t id0, size_t id1) {
     }
 }
 
+size_t find_id(const array_node *list, size_t id) {
+    for(size_t i = 0; i < list->count; i++) {
+        if(id == list->items[i].id) return i;
+    }
+    fprintf(stderr, "ERROR: Invalid id %d not in list.\n", id);
+    exit(-1);
+}
+
+void array_lnode_make_links(array_lnode *llist, const array_node *list) {
+    lnode  *current;
+    size_t nbidx;
+    for(size_t i = 0; i < llist->count; i++) {
+        current = &llist->items[i];
+        for(size_t j = 0; j < current->num_nb; j++) {
+            nbidx = find_id(list, list->items[i].nb[j]);
+            current->nb[j] = &llist->items[nbidx];
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     CHECK_ARGC(argc);
 
+    // Extract input into string
     char   buffer[24000];
     size_t bufsize;
+    bufsize = extract(buffer, 24000, argv[1]);
+    
+    // Create node list
     strv   line, copy;
     size_t ref, num_linked, linked[4];
-    int    index, new_nb;
-    node   new_node, current;
-
     array_node list;
-
-    bufsize = extract(buffer, 24000, argv[1]);
-
-    // Create node array
     while(strv_advanceln(&line, buffer, bufsize)) {
         copy = strv_copy(&line);
         num_linked = 1 + strv_count(&copy, ",");
@@ -89,15 +114,90 @@ int main(int argc, char **argv) {
         }
     }
 
-    for(int i = 0; i < list.count; i++) {
-        if(list.items[i].num_nb == 2) {
-            printf("%d(%d)-", list.items[i].id, list.items[i].num_nb);
-            for(int j = 0; j < list.items[i].num_nb; j++) {
-                printf("%d,", list.items[i].nb[j]);
-            }
-            printf("\n");
+    // Create lnode list
+    array_lnode llist;
+    for(size_t i = 0; i < list.count; i++) {
+        lnode new_lnode  = {0};
+        new_lnode.id     = list.items[i].id;
+        new_lnode.num_nb = list.items[i].num_nb;
+        array_append(llist, new_lnode);
+    }
+    array_lnode_make_links(&llist, &list);
+
+    // Create node grid
+    array_lnodeptr grid;
+    size_t rows, cols;
+    lnode  *next, *nnext;
+    int    finished, next_found;
+    rows = 1;
+    cols = 1;
+    // Start with one corner
+    for(size_t i = 0; i < llist.count; i++) {
+        if(llist.items[i].num_nb == 2) {
+            array_append(grid, &llist.items[0]);
+            break;
         }
     }
+    // Expand along one edge
+    next = grid.items[0]->nb[0];
+    while(next->num_nb == 3) {
+        array_append(grid, next);
+        cols++;
+        for(size_t i = 0; i < 3; i++) {
+            nnext = next->nb[i];
+            if(nnext == grid.items[grid.count-2]) continue;
+            if(nnext->num_nb == 4) continue;
+            next = nnext;
+        }
+    }
+    // Second corner
+    array_append(grid, next);
+    cols++;
+    printf("The array has %d cols.\n", cols);
+
+    // Expand across all rows
+    finished = 0;
+    while(!finished) {
+        for(size_t i = 0; i < grid.items[(rows-1)*cols]->num_nb; i++) {
+            next = grid.items[(rows-1)*cols]->nb[i];
+            if(next == grid.items[(rows-1)*cols+1]) continue;
+        }
+        array_append(grid, next);
+        rows++;
+        for(size_t c = 1; c < cols; c++) {
+            next_found = 0;
+            for(size_t i = 0; i < next->num_nb && !next_found; i++) {
+                nnext = next->nb[i];
+                if(nnext == grid.items[(rows-1)*cols+c-1]) continue;
+                for(size_t j = 0; j < nnext->num_nb; j++) {
+                    if(nnext->nb[j] == grid.items[(rows-1)*cols+c]) {
+                        next_found = 1;
+                        break;
+                    }
+                }
+            }
+            next = nnext;
+            array_append(grid, next);
+        }
+    }
+
+
+    for(size_t r = 0; r < rows; r++) {
+        for(size_t i = 0; i < cols; i++) {
+            printf("%d ", grid.items[i + r*cols]->id);
+        }
+        printf("\n");
+    }
+    
+    // for(int i = 0; i < list.count; i++) {
+    //     if(list.items[i].num_nb == 2) {
+    //         printf("%d(%d)-", list.items[i].id, list.items[i].num_nb);
+    //         for(int j = 0; j < list.items[i].num_nb; j++) {
+    //             printf("%d,", list.items[i].nb[j]);
+    //         }
+    //         printf("\n");
+    //     }
+    // }
 
     return 0;
 }
