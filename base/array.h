@@ -13,7 +13,7 @@
         type   *items; \
         size_t count; \
         size_t capacity; \
-    } name;
+    } name
 
 /// Appends an element to a given dynamic array. Resizes the array if
 /// necessary.
