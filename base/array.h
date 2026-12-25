@@ -2,6 +2,7 @@
 #define ARRAY_H
 
 #include <stdlib.h>
+// #include <string.h>
 
 /// Creates a new typedef for a dynamic array struct with elements of the 
 /// given type. It is defined as the provided name.
@@ -31,7 +32,7 @@
 
 #define array_free(array) \
     do { \
-        free(array.items); \
+        free((array).items); \
     } while(0)
 
 #endif //ARRAY_H
