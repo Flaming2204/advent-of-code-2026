@@ -170,7 +170,7 @@ int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize)
     
     if(view->ptr == NULL) {
         view->ptr = buffer;
-        first_delim = strchr(view->ptr, delimiter);
+        first_delim = memchr(view->ptr, delimiter, bufsize - (view->ptr - buffer));
         if(first_delim == NULL) {
             view->len = buffer + bufsize - view->ptr;
         } else {
@@ -179,7 +179,7 @@ int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize)
         return 1;
     } 
 
-    next_delim = strchr(view->ptr, delimiter);
+    next_delim = memchr(view->ptr, delimiter, bufsize - (view->ptr - buffer));
     if(next_delim == NULL) {
         view->ptr = NULL;
         view->len = 0;
@@ -193,7 +193,7 @@ int strv_advance(strv *view, char delimiter, const char *buffer, size_t bufsize)
         return 0;
     }
     
-    nnext_delim = strchr(view->ptr, delimiter);
+    nnext_delim = memchr(view->ptr, delimiter, bufsize - (view->ptr - buffer));
     if(nnext_delim == NULL) {
         view->len = buffer + bufsize - view->ptr;
     } else {

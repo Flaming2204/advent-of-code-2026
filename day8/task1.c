@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
     size_t length = 0;
 
     // Initialise required base variables
-    strv lnv;
+    strv lnv = strv_init();
     strv_advanceln(&lnv, input, inputsize);
     strv_ccutl(&lnv, ' ');
     for(size_t i = 0; i < lnv.len; i++) {
