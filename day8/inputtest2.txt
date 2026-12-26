@@ -1,0 +1,3 @@
+Seed: abcd
+Password start: 5
+Password length: 8

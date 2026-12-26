@@ -39,16 +39,25 @@ int main(int argc, char **argv) {
     }
     printf("\n");
     
-    // size_t it = 0;
-    // while(seed.count < start + length) {
-    //     for(size_t j = it; j < 2*it; j++) {
+    size_t it = 1;
+    while(seed.count < start + length) {
+        for(size_t j = it+it-1; j >= it; j--) {
+            array_append(seed, seed.items[j-1]);
+        }
+        it++;
+    }
 
-    //     }
-    //     it++;
-    // }
+    printf("The resulting string is ");
+    for(size_t i = 0; i < seed.count; i++) {
+        printf("%c", seed.items[i]);
+    }
+    printf("\n");
 
-
-    // REPLACE ALL strchr IN strv.h WITH memchr INSTEAD TO AVOID OUT-OF-BOUNDS SEARCH!
+    printf("The resulting password is ");
+    for(size_t i = start; i < start+length; i++) {
+        printf("%c", seed.items[i-1]);
+    }
+    printf("\n");
 
     array_free(seed);
     return 0;
